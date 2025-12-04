@@ -1,0 +1,19 @@
+% !TeX root = ../Thesis.tex
+
+%*****************************************
+\chapter{Related Work}\label{ch:relatedwork}
+%*****************************************
+\glsresetall % Resets all acronyms to not used
+
+This chapter examines the existing literature and technical foundations relevant to the development of infrastructure-independent communication extensions for tactical situational awareness platforms. The analysis is organized into three complementary perspectives that collectively motivate and inform the system design presented in subsequent chapters.
+
+First, Section~\ref{sec:sa-systems} surveys situational awareness platforms with emphasis on their communication requirements and architectural patterns. This examination establishes ATAK as the target integration environment and identifies the gap between current high-bandwidth tactical communication systems and the low-power, infrastructure-independent connectivity required in resource-constrained disaster scenarios.
+
+Second, Section~\ref{sec:lora-solutions} reviews existing LoRa-based emergency communication systems, evaluating their strengths in providing long-range, low-power connectivity while highlighting their architectural coupling to specific physical-layer implementations. This analysis reveals an opportunity for more flexible integration approaches that maintain LoRa's operational advantages while supporting future extensibility to alternative communication technologies.
+
+Finally, Section~\ref{sec:sdr} und \ref{sec:jni} examines the technical foundations for integrating software-defined radio frameworks into the ATAK plugin environment. This section introduces FutureSDR as a resource-efficient SDR implementation and establishes the Java Native Interface as the bridge mechanism enabling native signal processing components to interoperate with ATAK's Java-based plugin architecture.
+
+Together, these three perspectives provide the conceptual and technical grounding for the modular, plugin-based communication architecture developed in this thesis.
+
+
+\input{Chapters/Related_Work/related_work.tex}

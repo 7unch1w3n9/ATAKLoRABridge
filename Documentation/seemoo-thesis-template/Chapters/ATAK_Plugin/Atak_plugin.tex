@@ -1,0 +1,12 @@
+% !TeX root = ../Thesis.tex
+In this chapter, we present the implementation of the ATAK plugin that realizes the application-layer functionality of the system architecture introduced in \autoref{ch:design}. The physical-layer processing and native runtime integration are addressed separately in Chapter~5. This chapter focuses exclusively on the Java-based components that operate within ATAK's managed Android environment. These components are responsible for capturing and processing CoT events, maintaining the internal message model, providing persistent storage, and supporting interactive user-facing features. The implementation follows the design principles established in \autoref{ch:design}, with particular emphasis on maintaining separation between application logic and physical-layer concerns.
+
+\autoref{sec:plugin-architecture} introduces the overall plugin architecture and outlines the main components that structure its operation. \autoref{sec:message-model} describes the internal message model, which serves as the canonical representation for all plugin-internal processing. \autoref{sec:cot-adapter} details the bidirectional integration with ATAK's event bus through the CoT adapter layer. \autoref{sec:room-db} discusses the local persistence layer implemented using Room. \autoref{sec:ui} covers the user interface and ViewModel-driven interaction logic. Finally, \autoref{sec:end-to-end} presents the end-to-end data flow within the plugin, including CoT event ingestion, storage, UI rendering, and the generation of outbound messages.
+
+
+\input{Chapters/ATAK_Plugin/Plugin_Architecture.tex}
+\input{Chapters/ATAK_Plugin/Internal_Message_Model.tex}
+\input{Chapters/ATAK_Plugin/CoT_Adapter.tex}
+\input{Chapters/ATAK_Plugin/Room_Database.tex}
+\input{Chapters/ATAK_Plugin/UI.tex}
+\input{Chapters/ATAK_Plugin/Data_Flow.tex}

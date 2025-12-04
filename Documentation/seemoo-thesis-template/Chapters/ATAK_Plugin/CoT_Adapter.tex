@@ -1,0 +1,153 @@
+\section{CoT Adapter Layer: Ingesting Events from ATAK}
+\label{sec:cot-adapter}
+
+The CoT adapter layer establishes a bidirectional bridge between ATAK's event bus and the plugin's internal message model, enabling the plugin to observe and participate in ATAK's messaging ecosystem. This section focuses on the inbound path, detailing how CoT events generated within ATAK or received from remote devices are transformed into the plugin's internal entity representation. The adapter operates through two distinct input channels that together provide complete coverage of ATAK's event streams: one channel intercepts locally-generated events before network transmission, while the other subscribes to remotely-received events after they arrive from the network. Both channels converge on a unified processing pipeline that handles parsing, deduplication, persistence, and UI notification. The outbound transformation process, which reconstructs CoT events from internal entities for injection into ATAK's GeoChat interface, is presented in Section 4.6 as part of the complete end-to-end message flow.
+
+\subsection{Role and Architecture of the Adapter Layer}
+\label{sec:cot-adapter-architecture}
+
+The CoT adapter layer serves four primary functions within the plugin architecture.
+\begin{enumerate}
+    \item \textbf{Event Observation:}
+    The layer monitors ATAK's event bus through two independent listeners, capturing all relevant CoT events regardless of whether they originate locally or arrive from remote devices. This comprehensive observation capability ensures that the plugin maintains a complete view of the tactical messaging environment.
+
+    \item \textbf{Format Transformation:}
+    The adapter converts nested CoT XML structures into flattened entity representations\\ (\texttt{ChatMessageEntity} or \texttt{GenericCotEntity}), extracting core semantic fields such as sender, receiver, message content, and timestamp. This transformation decouples internal processing from the complexity and verbosity of CoT XML.
+
+    \item \textbf{Deduplication and Loop Prevention:}
+    The layer employs multiple mechanisms to ensure that identical messages are not processed repeatedly. These mechanisms operate at different architectural levels: the \texttt{origin} field and \texttt{\_\_plugin} tag work at the protocol level, the \texttt{MessageTracker} provides runtime-level filtering, and Room's primary key constraints enforce uniqueness at the persistence level.
+
+    \item \textbf{Routing and Persistence:}
+    Parsed entities are routed to appropriate synchronization services based on CoT type (chat messages versus general CoT events). The entities are then written to the Room database, where updates automatically propagate to the UI through \texttt{LiveData} observers.
+\end{enumerate}
+
+
+The adapter implements two symmetric input pathways:
+\paragraph{Pathway 1: Local Message Interception\\ (OutgoingCoTEventInterceptor)}
+When a user sends a message through ATAK's native GeoChat interface, the message is intercepted before transmission to the network. The interceptor examines the event type, routing chat messages (\texttt{b-t-f}) to \texttt{MessageSyncService} and other CoT events to \texttt{CotSyncService}. This mechanism ensures that the plugin obtains a complete record of locally generated messages even when they do not originate from the plugin's UI.
+
+\paragraph{Pathway 2: Remote Message Reception \\(IncomingGeoChatListener)}
+When ATAK receives CoT events from TAK Server or other network interfaces, the listener is invoked via callback. The listener routes received events to the same synchronization services used by the interceptor, maintaining consistent processing logic regardless of message origin.
+
+The architectural symmetry between these pathways is deliberate: both utilize the same parser (\texttt{ChatMessageFactory}), the same synchronization services, and the same deduplication mechanisms. This design ensures consistent handling and user experience regardless of message provenance.
+
+The adapter layer collaborates with other architectural components as follows:
+
+\begin{itemize}
+    \item \textbf{With ChatMessageFactory}:  
+    The adapter delegates all CoT-to-entity conversion to factory methods, avoiding scattered XML parsing logic within interceptors or listeners.
+
+    \item \textbf{With MessageSyncService}:  
+    Interceptors and listeners handle event capture and initial classification, while the synchronization service executes deduplication, database writes, and \texttt{origin} field assignment.
+
+    \item \textbf{With Room Database}:  
+    Parsed entities are written through the Repository pattern, leveraging primary key constraints to implement atomic deduplication.
+
+    \item \textbf{With UI Layer}:  
+    The database's LiveData mechanism automatically propagates updates to UI components; the adapter layer itself does not interact directly with the UI.
+\end{itemize}
+
+The following subsections detail the implementation of both input pathways, the CoT parsing logic, deduplication mechanisms, and the handling of generic CoT events.
+
+
+\subsection{Intercepting Local CoT Events: OutgoingCoTEventInterceptor}
+\label{subsec:outgoing-interceptor}
+
+\textbf{Registration Mechanism and Invocation Timing} The \texttt{OutgoingCoTEventInterceptor} intercepts CoT events before they are transmitted to the network by implementing ATAK's \texttt{CommsMapComponent.PreSendProcessor} interface. The interceptor is registered during the \texttt{LoRaBridgeLifecycle.onStart()} phase:
+\\
+\begin{lstlisting}[style=java, caption={Registration of the OutgoingCoTEventInterceptor}]
+CommsMapComponent.getInstance().registerPreSendProcessor(
+    new OutgoingCoTEventInterceptor(context)
+);
+\end{lstlisting}
+
+Once registered, ATAK invokes the \texttt{processCotEvent(CotEvent event\, String[] toUIDs)} method for every CoT event prior to network transmission. This includes user-composed GeoChat messages, map-placed markers, and CoT events generated by plugins or system components.  The interceptor performs three essential functions, each of which is handled immediately within the interception workflow.
+
+\textbf{Observation of Local Messages}
+The plugin captures messages even when users interact directly with ATAK's native GeoChat interface rather than the plugin UI.
+
+\textbf{Event Type Discrimination}
+Within \texttt{processCotEvent()}, the interceptor inspects \texttt{event.getType()} to determine the appropriate processing pathway. The event routing logic is shown below:
+\newpage
+\begin{lstlisting}[style=java, caption={Event routing logic in processCotEvent}]
+@Override
+public void processCotEvent(CotEvent event, String[] toUIDs) {
+    if ("b-t-f".equals(event.getType())) {
+        // Chat message path
+        event.getDetail().getFirstChildByName(0, "__chat")
+             .setAttribute("sender", MapView.getDeviceUid());
+        Bundle b = new Bundle();
+        b.putString("receiverUid", toUIDs[0]);
+        MessageSyncService.processIncomingCotEventFromGeoChat(event, b);
+    } else {
+        // Non-chat CoT path
+        if (shouldSkipType(event.getType())) return;
+        CotSyncService.getInstance(context)
+            .processIncomingCotFromAtak(event);
+    }
+}
+\end{lstlisting}
+
+For \texttt{b-t-f} events (GeoChat messages), the interceptor ensures field completeness by populating missing sender attributes. The event is then forwarded to \texttt{MessageSyncService}. All other CoT event types are passed to \texttt{CotSyncService}, unless they fall into a set of auxiliary or high-frequency categories that are filtered by \texttt{shouldSkipType()} (\texttt{b-t-f-d} \footnote{chat message deletion receipts}, \texttt{b-t-f-r}\footnote{chat message read receipts} , \texttt{a-f-G-U-C}\footnote{self position updates, which occur at high frequency and do not require LoRa transmission}). Skipping these events reduces unnecessary database writes and prevents the LoRa pipeline from being overloaded with non-essential traffic.
+
+\textbf{Loop Prevention}
+To avoid infinite processing loops between the plugin and ATAK, the interceptor checks for plugin-injected messages marked with a custom \texttt{\_\_plugin} tag:
+
+\begin{lstlisting}[style=java, caption={Loop-prevention check}]
+CotDetail pluginNode = event.getDetail().getFirstChildByName(0, "__plugin");
+if (pluginNode != null) {
+    String origin = pluginNode.getAttribute("origin");
+    if ("Plugin".equals(origin)) {
+        return; // Skip plugin-originated messages
+    }
+}
+\end{lstlisting}
+
+The \texttt{\_\_plugin} tag is inserted when the plugin generates a CoT event (Section~4.6). ATAK ignores custom tags, preserving compatibility while enabling reliable loop avoidance.
+
+\subsection{Listening to Remote CoT Events: IncomingGeoChatListener}
+\label{subsec:incoming-listener}
+
+\subsubsection{Registration Mechanism and Binding Process}
+
+\texttt{IncomingGeoChatListener} receives remote CoT events arriving through ATAK's network interfaces. Unlike \texttt{OutgoingCoTEventInterceptor}, which intercepts events about to be sent, this listener subscribes to already-received events through ATAK's \texttt{CotServiceRemote} interface.
+
+During construction, the listener initializes a \texttt{CotServiceRemote} proxy instance and registers itself as the callback target via \\\texttt{setCotEventListener(this)}. The \texttt{connect()} method then asynchro\-nously binds to ATAK's internal CoT service, establishing a persistent connection through which all remote CoT events are delivered. Once the connection is established, the \texttt{onCotServiceConnected()} callback confirms successful binding, and the listener begins receiving events through its \texttt{onCotEvent()} method. The listener's lifecycle is tightly coupled to the plugin's lifecycle: instantiation occurs during \\\texttt{LoRaBridgeLifecycle.onStart()}, and disconnection is performed in \texttt{onStop()} via a \texttt{shutdown()} method that explicitly calls \\ \texttt{cotServiceRemote.disconnect()}. This explicit disconnection is essential to prevent memory leaks, as the listener maintains a reference to ATAK's service while ATAK simultaneously holds a reference to the listener callback.
+
+\subsubsection{Event Callback Handling}
+
+When ATAK receives remote CoT events, such as messages transmitted by other devices via TAK Server, the listener's \texttt{onCotEvent()} method is invoked:
+
+\begin{lstlisting}[language=Java, caption={Event callback processing}]
+@Override
+public void onCotEvent(CotEvent cotEvent, Bundle bundle) {
+    MessageSyncService.processIncomingCotEventFromGeoChat(cotEvent, bundle);
+}
+\end{lstlisting}
+
+The callback implementation is deliberately minimalist, immediately delegating all processing to \\\texttt{MessageSyncService.processIncomingCotEventFromGeoChat()}. This design choice centralizes all validation, parsing, and routing logic within the synchronization service rather than scattering it across multiple listener implementations. The \texttt{bundle} parameter, passed directly to the service layer, contains additional metadata that ATAK attaches to the event, including recipient UIDs for direct messages, message priority levels, and routing information. For point-to-point chat messages, recipient UIDs are often stored in this bundle rather than within the CoT XML itself, as ATAK optimizes performance by avoiding redundant serialization of recipient lists. The synchronization service extracts this information internally, first attempting extraction from the bundle and falling back to parsing the XML's \texttt{<remarks>} or \texttt{<chatgrp>} nodes if the bundle provides no recipient data.
+
+This delegation pattern ensures that remote messages follow the exact same processing pipeline as locally-intercepted messages, utilizing identical parsing logic, deduplication mechanisms, and database write procedures. The symmetry between the two input pathways guarantees consistent behavior regardless of message origin, simplifying the overall architecture and reducing the potential for subtle bugs arising from divergent code paths. By keeping the listener implementation thin and stateless, the design also facilitates future modifications to the processing logic: changes to validation rules, deduplication strategies, or database write patterns require updates only to the centralized service layer, leaving the listener code unchanged.
+
+\subsection{Message Synchronization and Deduplication}
+
+The \texttt{MessageSyncService} functions as the unified processing endpoint for all GeoChat related CoT events originating either from ATAK's native interface or from the LoRa physical layer. Both input pathways forward events to this method, which performs validation, parsing, deduplication, and routing in a unified workflow.
+
+Incoming events first undergo structural validation and a loop detection step based on the \texttt{<\_\_plugin>} marker contained within the CoT \texttt{<detail>} block. Events marked with \texttt{origin="Plugin"} are excluded, preventing reinsertion of plugin injected messages that ATAK later rebroadcasts.
+
+After validation, events are normalized into \texttt{ChatMessageEntity} objects. The parser extracts sender and receiver identifiers, conversation metadata, and message content, resolving callsigns through ATAK's Contacts subsystem when available. The original CoT XML is retained for diagnostics and potential reconstruction.
+
+Exact once message delivery is ensured through a three layer deduplication strategy, each addressing a distinct redundancy source in ATAK's broadcast based architecture:
+\begin{enumerate}
+    \item \textbf{Protocol layer}. The \texttt{<\_\_plugin>} marker identifies the origin of a message as either generated by the plugin or received from the LoRa physical layer. This prevents circulation of plugin generated events that ATAK may rebroadcast to all listeners.
+
+    \item \textbf{Runtime layer}. The \texttt{MessageTracker} maintains a short term cache of recently processed message identifiers. Events with known identifiers are discarded before any further processing, eliminating redundant parsing or UI updates caused by duplicate broadcasts reaching multiple listeners.
+
+    \item \textbf{Persistence layer}. The Room database enforces uniqueness throu\-gh a primary key on \texttt{messageId}. Insert operations adopt a conflict ignore strategy, which guarantees that only the first instance of a message is stored even under race conditions or after system restarts.
+\end{enumerate}
+
+These layers collectively provide resilient deduplication across diverse propagation paths and failure scenarios.
+
+Messages originating from the local device require additional differentiation. By comparing the parsed \texttt{senderUid} with the local device identifier, the service distinguishes events authored in ATAK's native chat interface from those reintroduced after transmission over LoRa. Only the former are stored and forwarded, while the latter are excluded to prevent redundant processing and unintended retransmission. This ensures correct propagation semantics and prevents feedback loops.
+
+

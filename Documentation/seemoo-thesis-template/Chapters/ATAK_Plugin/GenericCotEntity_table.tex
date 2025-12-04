@@ -1,0 +1,28 @@
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Fields of the \texttt{GenericCotEntity} structure}
+  \label{tab:generic-cot-entity}
+
+  \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+  \begin{tabular}{|C{2.8cm}|C{2cm}|C{3cm}|p{6cm}|}
+    \hline
+    \textbf{Field} & \textbf{Type} & \textbf{Category} & \textbf{Description} \\
+    \hline
+
+    uid & String & Identity &
+      Unique CoT event ID, corresponding to \texttt{event@uid}. \\ \hline
+
+    type & String & Semantics & Full CoT type hierarchy, e.g. \texttt{a-f-G-U-C}. \\ \hline
+
+    timeIso & String & Content &
+      Event timestamp in ISO~8601 format. \\ \hline
+
+    origin & String & Routing &
+      Indicates source of the event (\texttt{Plugin} or \texttt{PHY}); used for routing and injection logic. \\ \hline
+
+     exiBytes & byte[] & Content & EXI-compressed form used for LoRa and UDP transport. \\ \hline
+
+
+  \end{tabular}
+\end{table}

@@ -1,0 +1,28 @@
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{CoT field overview for the \texttt{<event>} structure }
+  \label{tab:event-fields}
+  \begin{tabularx}{\textwidth}{|l|l|l|X|}
+    \hline
+    \textbf{Element} & \textbf{Attribute} & \textbf{Type} & \textbf{Description} \\
+    \hline
+
+    %%%%%%%%%%%%%%%%%%%%%
+    % Event block
+    %%%%%%%%%%%%%%%%%%%%%
+    \multirow{6}{*}{\centering\arraybackslash\texttt{<event>}}
+      & type  & string   & Hierarchically organized hint about the event type. \\
+      \cline{2-4}
+      & uid   & string   & Globally unique identifier for this event. \\
+      \cline{2-4}
+      & time  & dateTime & Timestamp when the event was generated. \\
+      \cline{2-4}
+      & how   & string   & Method used to obtain the coordinates \\
+      \cline{2-4}
+      & \texttt{<point>}  & element & See Table~\ref{tab:cot-point}. \\
+      \cline{2-4}
+      & \texttt{<detail>} & element & See Table~\ref{tab:cot-detail}. \\
+    \hline
+  \end{tabularx}
+\end{table}

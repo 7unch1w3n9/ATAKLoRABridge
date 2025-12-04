@@ -1,0 +1,27 @@
+\section{Plugin Architecture}
+\label{sec:plugin-architecture}
+The LoRaBridge plugin employs a clearly defined internal structure that embodies the modular separation principles established in the system architecture. To implement the application-layer functionality described earlier, a layered design isolates user interaction, state management, data persistence, CoT event adaptation, and transport-level communication. This architecture provides a stable foundation for Java-based components operating entirely within ATAK's managed environment.
+The implementation comprises five layers forming a bottom-up dependency hierarchy:
+\begin{itemize}
+  \item \textbf{UI}: Presents interactive elements through ATAK's drop-down interface, rendering chat views, contact lists, and configuration panels
+
+  \item \textbf{ViewModel}: Manages lifecycle-aware state and exposes observable data streams to the UI
+
+  \item \textbf{Data Persistence}: Provides structured storage via Room, maintaining separate entities for chat messages and generic CoT events
+  
+  \item \textbf{CoT Adapter}: Bridges the system with ATAK's event bus, transforming between internal messages and CoT events
+  
+  \item \textbf{Physical Interface}: Transmits and receives serialized payloads through UDP, connecting to the external native runtime
+\end{itemize}
+
+Although this hierarchy defines the logical structure, the concrete implementation is realized through three framework-defined entry points: LoRaBridgeLifecycle, LoRaBridgeMapComponent and LoRaBridgeDropDownReceiver.
+
+\texttt{LoRaBridgeLifecycle} serves as the initialization and coordination center. It binds the system to ATAK's lifecycle framework, initializes shared stores (e.g., ContactStore and ParamsStore), and launches key subsystems: the UDP manager, message synchronization services, HackRF USB manager, and native FlowgraphEngine. This class establishes the runtime environment required by all higher-level components.
+
+\texttt{LoRaBridgeMapComponent} registers the plugin with ATAK's map interface and instantiates the drop-down receiver, serving as the structural bridge to ATAK's UI framework.
+
+\texttt{LoRaBridgeDropDownReceiver} implements the primary user interface by 
+inflating layouts, binding user actions, and providing access to contact 
+management, chat interaction, and parameter configuration.
+
+Together, the layered hierarchy and these three structural entry points establish the architectural foundation for subsequent components. The following sections examine the internal message model, CoT adapter implementation, persistence design, user interface logic, and complete end-to-end data flow.

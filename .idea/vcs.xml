@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/Documentation/seemoo-thesis-template" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/atak-docker/third_party/SoapyHackRF" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/atak-docker/third_party/hackrf" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/atak-docker/third_party/libusb" vcs="Git" />
+  </component>
+</project>

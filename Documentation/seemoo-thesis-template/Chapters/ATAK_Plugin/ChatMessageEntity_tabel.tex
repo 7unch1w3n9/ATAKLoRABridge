@@ -1,0 +1,28 @@
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Fields of the \texttt{ChatMessageEntity}}
+  \label{tab:chat-entity}
+
+  \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+  \begin{tabular}{|C{2.5cm}|C{2cm}|C{3cm}|p{6cm}|}
+    \hline
+    \textbf{Field} & \textbf{Type} & \textbf{Category} & \textbf{Description} \\
+    \hline
+
+    messageId & String & Identity & Unique message identifier, used as primary key and for deduplication. \\ \hline
+    senderUid & String & Identity & UID of the sender device (from CoT \texttt{link@uid} or \texttt{\_\_chat@sender}). \\ \hline
+    senderCallsign & String & Identity/UI & Human-readable callsign of sender for UI rendering. \\ \hline
+    receiverUid & String & Identity & UID of the receiver (from \texttt{\_\_chat@id} or \texttt{chatgrp@uid1}). \\ \hline
+    receiverCallsign & String & Identity/UI & Human-readable receiver identifier stored redundantly for faster UI rendering. \\ \hline
+
+    message & String & Content & Body text of the chat message (from the \texttt{remarks} element). \\ \hline
+    sentTime & String & Content & Timestamp stored in ISO~8601 UTC format for sortable persistence. \\ \hline
+    messageType & String & Semantics & Message type, currently fixed to \texttt{text} with future extensibility. \\ \hline
+
+    origin & String & Routing & Message origin used for routing logic; values include: \texttt{Plugin}, \texttt{GeoChat}, \texttt{PHY}, \texttt{LoRaOut}. \\ \hline
+
+    cotRawXml & String & Debugging & Optional field storing the original CoT XML for debugging or reconstruction. \\ \hline
+
+  \end{tabular}
+\end{table}

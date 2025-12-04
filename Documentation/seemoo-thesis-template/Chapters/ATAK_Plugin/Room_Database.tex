@@ -1,0 +1,42 @@
+\section{Room Database}
+\label{sec:room-db}
+\subsection{Database Architecture and Schema Design}
+
+The plugin employs Room as its persistence layer, leveraging its compile time query validation and type safe APIs to eliminate common sources of SQL related runtime failures. Room's native integration with LiveData further enables automatic UI updates without requiring additional observer or event bus infrastructure.
+
+The database follows a single instance design with two separate tables managed by the \texttt{ChatDatabase} class. This separation prevents schema inflation and maintains clear boundaries between heterogeneous data types.
+
+\subsection{Repository Pattern and Concurrency Control}
+
+The Repository layer provides an abstraction above the DAO, offering semantically meaningful operations that encapsulate frequently paired actions. For example, \texttt{insertIfNotExists()} performs an existence check and insertion as one atomic operation and returns a Boolean result, offering explicit control compared to Room's silent conflict handling under \texttt{@Insert(onConflict = IGNORE)}.
+
+Write operations are serialized through a single threaded executor. This ensures deterministic ordering, complies with Android's restrictions against performing database access on the main thread, and eliminates the contention and scheduling overhead introduced by multi threaded execution. Under the typical message arrival rates observed in this system, the executor provides more than sufficient processing capacity.
+\begin{lstlisting}[style=java, caption={Thread-safe database writes in Repository}]
+    private final Executor executor = Executors.newSingleThreadExecutor();
+
+    public boolean insertIfNotExists(ChatMessageEntity msg) {
+        final boolean[] result = { false };
+
+        executor.execute(() -> {
+            if (msg != null && chatDao.existsByMessageId(msg.messageId) == 0) {
+                chatDao.insert(msg);
+                result[0] = true;
+            }
+        });
+
+        // Small delay to allow async execution to complete
+        try {
+            Thread.sleep(10);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        return result[0];
+    }
+\end{lstlisting}
+
+
+To maintain stable data streams across configuration changes, the Repository caches LiveData query results. Consecutive requests for the same conversation therefore return the same LiveData instance, preventing observer invalidation while incurring negligible memory overhead, since LiveData holds only references to Room managed data.
+
+By combining semantic interfaces, ordered write execution, and LiveData caching, the Repository serves as the central coordination point for data persistence. It supports the MessageSyncService in storing processed messages and provides ViewModels with consistent, observable data streams, thereby improving architectural clarity and long term maintainability.
+

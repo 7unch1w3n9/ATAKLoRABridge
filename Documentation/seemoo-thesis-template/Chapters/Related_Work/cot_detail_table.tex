@@ -1,0 +1,50 @@
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Fields of the \texttt{<detail>} element}
+  \label{tab:cot-detail}
+
+  \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+  \begin{tabular}{|C{1.5cm}|C{1.5cm}|C{1.5cm}|C{1.5cm}|p{5cm}|}
+    \hline
+    \textbf{Element} & \textbf{Attribute} & \textbf{Sub-Attribute} & \textbf{Type} & \textbf{Description} \\
+    \hline
+
+    %%%%%%%%%%%%%%%%%%%%%
+    % chatgrp 
+    %%%%%%%%%%%%%%%%%%%%%
+    \multirow{10}{\linewidth}{\centering \texttt{<detail>}}
+        & \multirow{3}{*}{chatgrp}
+            & uid0 & string & Sender UID of the chat message. \\
+    \cline{3-5}
+        &       & uid1 & string & Receiver UID of the chat message. \\
+    \cline{3-5}
+        &       & id   & string & Group identifier. \\
+    \cline{2-5}
+
+    %%%%%%%%%%%%%%%%%%%%%
+    % link
+    %%%%%%%%%%%%%%%%%%%%%
+        & \multirow{3}{*}{link}
+            & uid      & string & UID of the entity linked to this event. \\
+        \cline{3-5}
+        &       & type     & string & CoT type of the linked entity. \\
+        \cline{3-5}
+        &       & relation & string & Semantic relation between entities. \\
+    \cline{2-5}
+
+    %%%%%%%%%%%%%%%%%%%%%
+    % remarks
+    %%%%%%%%%%%%%%%%%%%%%
+        & \multirow{4}{*}{remarks}
+            & source & string & Origin identifier of the message. \\
+        \cline{3-5}
+        &       & to     & string & Receiver UID. \\
+        \cline{3-5}
+        &       & time   & string & CoT timestamp generated from CoordinatedTime. \\
+        \cline{3-5}
+        &       & (text) & string & Inner text content representing the message body. \\
+    \hline
+
+  \end{tabular}
+\end{table}

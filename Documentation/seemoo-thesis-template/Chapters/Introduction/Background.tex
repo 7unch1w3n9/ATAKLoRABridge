@@ -1,0 +1,27 @@
+\section{Background}
+
+To situate this work within the broader field of emergency communication, it is essential to first understand how mobile communication networks behave under disaster conditions.
+
+\subsection{Disaster Communication Models}
+
+In the specific context of disaster communication, Deepak G. and his collaborators, through their investigative research, introduced a classification methodology for scenarios based on the degree of damage sustained by mobile communication networks. This classification encompasses congested networks, partially functional networks, and completely isolated networks\cite{Post-DisasterEmergencyCommunicationSystems}.
+
+A congested network describes a situation where the communication infrastructure remains operational; however, its performance significantly degrades due to a surge in communication demands. In such instances, mechanisms like \gls{eMPS} or network slicing can be implemented to ensure the prioritization of emergency communications. A partially functional network signifies that certain nodes within the communication infrastructure have failed, resulting in connectivity being maintained only in localized areas or for specific services. Conversely, a completely isolated network represents the most extreme scenario, characterized by the failure of all base stations and a complete loss of communication connectivity within the affected area. Under the conditions of partially functional or completely isolated networks, traditional centralized communication systems often prove ineffective, thereby necessitating autonomous and decentralized communication solutions.
+
+Understanding these failure models is essential for evaluating any disaster-oriented communication solution, as different levels of infrastructure degradation impose distinct requirements on range, energy consumption, and network
+independence.
+
+
+\subsection{Decentralized Communication Technologies}
+
+When cellular infrastructure becomes unavailable, communication must rely on decentralized mechanisms that allow devices to operate autonomously. In such settings, direct \glspl{D2D} interaction plays a central role, spanning short-range links as well as multi-hop topologies such as \glspl{MANET}. Complementary approaches use airborne relays, for example \glspl{UAV} equipped with communication payloads, to temporarily restore coverage in affected areas.
+    
+These decentralized approaches remain viable in infrastructure-deprived environments, but their communication range is fundamentally constrained. Both short-range radios and MANETs cover only limited distances\cite{TODO}, and UAVs, while able to extend coverage, are restricted by limited flight endurance\cite{TODO}. Consequently, these methods cannot provide sustained, energy-efficient connectivity over wide disaster areas. This has motivated substantial interest in \gls{LPWA} Network technologies that combine long-range transmission with very low power consumption, with LoRa standing out as a strong candidate for emergency communication.
+
+\subsection{LoRa}
+LoRa is a representative \gls{LPWA} technology whose physical layer is based on Semtech's proprietary \gls{CSS} modulation. Instead of modulating a single carrier frequency, CSS encodes information by linearly sweeping the signal across a designated bandwidth around a center frequency $F_c$. This wideband chirp structure provides strong robustness against narrowband interference, multipath fading, and Doppler shifts\cite{Bor2016LoRaFT}. As a result, LoRa can maintain reliable links over several kilometers while operating with very low transmit power in sub-GHz ISM bands such as 433, 868, or 915 MHz.
+
+
+The achievable link budget and coverage of LoRa depend primarily on three parameters: the spreading factor (SF7 to SF12), the channel bandwidth (125 to 500 kHz), and the coding rate (CR 4/5 to 4/8)\cite{Bor2016LoRaFT}. Higher spreading factors lengthen the symbol duration, which increases receiver processing gain and allows successful demodulation at lower SNR values; for example, SF12 can reach demodulation thresholds near $-20\ \mathrm{dB}$\cite{Croce2018ImpactOL}. This improvement comes at the cost of reduced data rate\cite{Bor2016LoRaFT}. The coding rate provides additional resilience through forward error correction, whereas the bandwidth determines the chirp rate and thus directly influences sensitivity and symbol duration\cite{Bor2016LoRaFT}. A distinctive feature of LoRa is the near-orthogonality across spreading factors, allowing frames transmitted simultaneously with different SFs to be separated through correlation-based demodulation\cite{Croce2018ImpactOL}. This property contributes to LoRa's scalability and efficient spectrum utilization.
+
+While LoRa's physical layer enables long-range communication, its suitability for battery-powered deployments stems mainly from the extremely low sleep-mode current of typical LoRa transceivers and the low duty cycle of transmissions. Devices can remain in microampere-level idle states for most of their lifetime, waking only for short, low-power bursts of communication\cite{Bor2016LoRaFT}. This operational model permits multi-year battery longevity, making LoRa well suited for emergency scenarios with energy constraints and disrupted infrastructure.
